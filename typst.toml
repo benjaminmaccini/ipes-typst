@@ -1,0 +1,16 @@
+[package]
+name = "dossier"
+version = "0.1.0"
+entrypoint = "src/lib.typ"
+authors = ["Benjamin Maccini"]
+license = "MIT"
+description = "A template for comprehensive, design-forward policy reports: section openers, case-study boxes, data stories, pull quotes, dual footnote/endnote systems and a fully tunable theme."
+keywords = ["report", "policy", "publication", "template", "magazine"]
+categories = ["report"]
+compiler = "0.14.2"
+exclude = ["docs", "fonts", "assets", "*.pdf"]
+
+[template]
+path = "template"
+entrypoint = "main.typ"
+thumbnail = "thumbnail.png"
