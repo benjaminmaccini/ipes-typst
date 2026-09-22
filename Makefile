@@ -13,7 +13,7 @@ WEIGHTS := Regular Italic SemiBold SemiBoldItalic Bold BoldItalic ExtraBold Ligh
 
 COMPILE = $(TYPST) compile --root $(ROOT) --font-path $(FONTDIR)
 
-.PHONY: all fonts build watch fallback test docs link clean
+.PHONY: all fonts build watch fallback test docs bundle webapp link clean
 
 all: build
 
@@ -62,6 +62,20 @@ docs:
 	@mkdir -p $(OUT)
 	$(COMPILE) docs/manual.typ $(OUT)/manual.pdf
 	@echo "-> $(OUT)/manual.pdf"
+
+## Flatten src/*.typ into one importable file (build/dossier.typ).
+## typst.app has no @local namespace, so a project there imports one file.
+bundle:
+	@mkdir -p $(OUT)
+	@python3 tools/bundle.py src $(OUT)/dossier.typ
+
+## Assemble a folder whose contents can be uploaded straight to typst.app.
+webapp: bundle
+	@rm -rf $(OUT)/webapp && mkdir -p $(OUT)/webapp
+	@cp $(OUT)/dossier.typ template/refs.bib $(OUT)/webapp/
+	@cp -r template/assets fonts $(OUT)/webapp/
+	@sed 's|"../src/lib.typ"|"dossier.typ"|' template/main.typ > $(OUT)/webapp/main.typ
+	@cd $(OUT)/webapp && $(TYPST) compile --font-path fonts main.typ /dev/null -f pdf 		&& echo "-> $(OUT)/webapp  (upload its contents to a typst.app project)"
 
 ## Symlink this package into the Typst local namespace, so that
 ## `#import "@local/dossier:0.1.0"` resolves from anywhere on this machine.

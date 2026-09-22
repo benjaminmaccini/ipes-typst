@@ -56,6 +56,31 @@ make test     # compile everything under tests/
 prose is `lorem()` on purpose — it is there to show the machinery and to act as
 a visual regression test.
 
+## Using it in typst.app
+
+The web app has no `@local` namespace and no `--font-path`, so a project there
+needs the library and the fonts uploaded into it. `make webapp` assembles
+exactly that:
+
+```sh
+make webapp     # -> build/webapp/
+```
+
+Upload the *contents* of `build/webapp/` to a new typst.app project — keeping
+`assets/` and `fonts/` as folders — set the project's compiler version to
+**0.14.x**, and open `main.typ`. Nothing else changes: the `@preview` packages
+resolve from Universe, fonts uploaded into a project take precedence over the
+server's, and the WASM-backed packages (`mercator`, `muchpdf`, `grayness`,
+`tiaoma`) run in the browser.
+
+`build/dossier.typ` is the whole library flattened into one file, generated
+from `src/` by `make bundle` — there is no second copy to maintain. In the web
+app you import it directly:
+
+```typ
+#import "dossier.typ": *
+```
+
 ## What's in it
 
 | | |
