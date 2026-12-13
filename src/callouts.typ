@@ -13,7 +13,7 @@
 
 /// Title bar shared by `box-note` and `case-study`.
 #let _bar(label, title, fg, t) = {
-  set par(leading: 0.5em)
+  set par(leading: 0.5em, justify: false)
   set text(fill: fg)
   text(font: t.fonts.display, size: t.scale.h3, tracking: 0.1em)[#upper(label)]
   if title != none {
@@ -121,7 +121,7 @@
       stroke: (left: (thickness: 3pt, paint: c)),
       inset: (left: 1.1em, rest: 0pt),
       {
-        set par(leading: 0.5em)
+        set par(leading: 0.5em, justify: false)
         text(
           size: t.scale.fine,
           tracking: 0.2em,
@@ -218,6 +218,7 @@
         ],
         [
           #if it.caption != none [
+            #set par(justify: false)
             #text(font: t.fonts.body, size: t.scale.h3, weight: 700, fill: t.colors.ink)[
               #it.caption.body
             ]

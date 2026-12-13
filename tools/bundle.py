@@ -18,6 +18,7 @@ from pathlib import Path
 ORDER = [
     "theme.typ",
     "marks.typ",
+    "layout.typ",
     "sections.typ",
     "covers.typ",
     "contents.typ",

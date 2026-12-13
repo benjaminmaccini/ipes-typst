@@ -115,6 +115,7 @@
 
   page(
     margin: 0pt,
+    columns: 1,
     header: none,
     footer: none,
     fill: t.colors.paper,
@@ -141,6 +142,7 @@
     let accent = _accent-for(calc.max(n, 1), t)
     page(
       margin: 0pt,
+      columns: 1,
       header: none,
       footer: none,
       {
@@ -154,7 +156,8 @@
     let t = get-theme()
     let accent = section-accent()
     block(above: t.spacing.section, below: t.spacing.block * 0.8)[
-      #set par(leading: 0.5em)
+      #set par(leading: 0.5em, justify: false)
+      #set text(hyphenate: false)
       #if it.numbering != none [
         #text(
           font: t.fonts.display,
@@ -172,11 +175,13 @@
   show heading.where(level: 3): it => context {
     let t = get-theme()
     block(above: t.spacing.section * 0.8, below: t.spacing.block * 0.55)[
+      #set par(justify: false)
       #set text(
         font: t.fonts.body,
         size: t.scale.h3,
         weight: 700,
         fill: section-accent(),
+        hyphenate: false,
       )
       #it.body
     ]

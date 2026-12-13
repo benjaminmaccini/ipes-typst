@@ -6,7 +6,8 @@
 // does not is usually how much room it was given:
 //
 //   "column"  inside the text measure, like an ordinary figure
-//   "wide"    bleeds into the outer margin (via marginalia)
+//   "wide"    the full page width: bleeds into the outer margin, or spans the
+//             columns of a multi-column report (see `full-width`)
 //   "full"    a page of its own, portrait
 //   "spread"  a page of its own, landscape — for wide time series and maps
 //
@@ -14,8 +15,8 @@
 // lists them and `@label` references them.
 // ===========================================================================
 
-#import "@preview/marginalia:0.3.1" as marginalia
 #import "theme.typ": get-theme, section-accent
+#import "layout.typ": full-width
 #import "marks.typ": source-note
 
 /// The furniture around a data story: label, title, standfirst, source.
@@ -84,6 +85,8 @@
   note: none,
   /// `"column"`, `"wide"`, `"full"` or `"spread"`.
   width: "column",
+  /// For `"wide"` in a multi-column report: `auto`, `top` or `bottom`.
+  placement: auto,
   /// Override the accent.
   accent: auto,
   /// Background fill for `"full"` and `"spread"` pages.
@@ -118,12 +121,13 @@
     if width == "column" {
       fig
     } else if width == "wide" {
-      marginalia.wideblock(fig)
+      full-width(placement: placement, fig)
     } else if width == "full" {
       // `figure` shrink-wraps; the explicit block is what makes the story take
       // the whole measure of its own page instead of collapsing to its caption.
       page(
         margin: margin,
+        columns: 1,
         header: none,
         footer: none,
         fill: bg,
@@ -133,6 +137,7 @@
       page(
         flipped: true,
         margin: margin,
+        columns: 1,
         header: none,
         footer: none,
         fill: bg,

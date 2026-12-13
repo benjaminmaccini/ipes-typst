@@ -15,6 +15,7 @@
 #import "@preview/hydra:0.6.3": hydra
 
 #import "theme.typ": get-theme, ipes-theme, theme-state
+#import "layout.typ": _column-body, _margins
 #import "sections.typ": heading-rules
 #import "notes.typ": footnote-rules, endnotes as endnotes-section
 #import "covers.typ": back-cover, credits-page, front-cover
@@ -22,7 +23,21 @@
 
 /// Running header: section title across the measure, folio on the outer edge.
 #let _running-header(t) = context {
-  marginalia.header(
+  if t.page.columns > 1 {
+    // No margin columns to hang the folio in: set it flush with the text edge.
+    let h = hydra(1, display: (_, it) => upper(it.body))
+    grid(
+      columns: (1fr, auto),
+      align: (left + bottom, right + bottom),
+      text(
+        size: t.scale.fine, fill: t.colors.muted, font: t.fonts.body,
+        tracking: 0.14em, weight: 600, hyphenate: false,
+      )[#h],
+      text(font: t.fonts.display, size: t.scale.h3, fill: t.colors.primary)[
+        #counter(page).display("1")
+      ],
+    )
+  } else { marginalia.header(
     text-style: (size: t.scale.fine, fill: t.colors.muted, font: t.fonts.body),
     // centre slot — spans the text measure, so a long section title has room
     align(left, {
@@ -36,7 +51,7 @@
       size: t.scale.h3,
       fill: t.colors.primary,
     )[#counter(page).display("1")]),
-  )
+  ) }
 
   if t.options.header-rule {
     v(-0.55em)
@@ -73,6 +88,10 @@
   logo: none,
   /// The theme. Build one with `make-theme(..)`.
   theme: ipes-theme,
+  /// Body columns. `1` is the classic measure with note margins; `2` is a
+  /// magazine grid where `full-width` items span the page. `auto` takes the
+  /// theme's `page.columns`.
+  columns: auto,
   /// Document language.
   lang: "en",
   /// Front-cover options, forwarded to `front-cover`. `none` skips the cover.
@@ -94,6 +113,7 @@
   body,
 ) = {
   let t = theme
+  if columns != auto { t.page.columns = columns }
 
   // --- 1. theme + metadata -------------------------------------------------
   theme-state.update(t)
@@ -125,6 +145,8 @@
     ),
     inset: (x: 0.6em, y: 0.5em),
   )
+  // Justifying a narrow cell only opens holes in it.
+  show table.cell: set par(justify: false)
   show table.cell.where(y: 0): set text(weight: 700, size: t.scale.fine)
 
   set figure(gap: 0.8em)
@@ -159,8 +181,7 @@
 
   // --- 4. margins ----------------------------------------------------------
   show: marginalia.setup.with(
-    inner: t.page.inner,
-    outer: t.page.outer,
+    .._margins(t),
     top: t.page.top,
     bottom: t.page.bottom,
     book: t.page.book,
@@ -187,9 +208,10 @@
     if type(contents) == dictionary { contents-page(..contents) } else { contents-page() }
   }
 
-  body
-
-  if appendix != none { appendix }
+  _column-body(t, {
+    body
+    if appendix != none { appendix }
+  })
 
   // --- 7. back matter ------------------------------------------------------
   if endnotes != none {

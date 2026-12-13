@@ -47,6 +47,7 @@ page.] and a source citation. @clapp2020food
 make fonts    # fetch the vendored OFL fonts (once)
 make link     # register as @local/dossier:0.1.0 on this machine
 make build    # compile the demo report to build/demo.pdf
+make columns  # the same demo in two columns, to build/demo-columns.pdf
 make watch    # recompile on save
 make docs     # generate build/manual.pdf from the docstrings
 make test     # compile everything under tests/
@@ -55,6 +56,39 @@ make test     # compile everything under tests/
 `template/main.typ` is a full worked demo exercising every public function. The
 prose is `lorem()` on purpose — it is there to show the machinery and to act as
 a visual regression test.
+
+## One column or two
+
+```typ
+#show: report.with(columns: 2, ..)
+```
+
+`columns: 1` (the default) is the classic measure with a note margin.
+`columns: 2` drops the note margin and sets the body on a two-column grid;
+section openers, covers, contents and endnotes keep their own layout. The same
+source compiles either way:
+
+| | `columns: 1` | `columns: 2` |
+|---|---|---|
+| `full-width[..]`, `data-story(width: "wide")` | bleeds into the margin, in place | spans both columns, floats to the top or bottom of the page |
+| `stat-row` | in the measure | spans both columns |
+| `pull-quote` | bleeds into the margin | stays in its column |
+| boxes, case studies, `figure`, `data-story` | in the measure | stay in their column |
+| `margin-note` | in the margin | becomes a footnote |
+
+`wide: true` / `wide: false` overrides the default on `pull-quote`, `stat` and
+`stat-row`. Wrap any other block in `full-width` to span it, including tables:
+
+```typ
+#full-width[#figure(table(..), caption: [..]) <tab:prices>]
+#data-story(width: "wide", placement: top, ..)[..]
+```
+
+Spanning items must sit directly in the report body, not inside a `block` or
+`grid`. The geometry is in the theme: `make-theme(page: (gutter: 7mm,
+column-margin: 18mm))`. This is Typst's own page columns and parent-scoped
+floats; columns are filled in order, so the last page of a section is not
+balanced.
 
 ## Using it in typst.app
 
@@ -89,6 +123,7 @@ app you import it directly:
 | **Sections** | `section-opener` with `"scrim"` / `"tint"` / `"flat"` image treatments; per-section accent cycling |
 | **Blocks** | `box-note` · `case-study` · `key-messages` · `recommendation` |
 | **Emphasis** | `pull-quote` · `epigraph` · `stat` · `stat-row` |
+| **Layout** | `report(columns: 1)` or `2` · `full-width` for items that span the page |
 | **Notes** | `aside` (roman footnotes) · `margin-note` · `endnotes` (numbered, from BibTeX) |
 | **Figures** | `data-story` at `"column"` / `"wide"` / `"full"` / `"spread"` |
 | **Data** | `asset` · `chart` · `map` · `chart-theme` · `chart-colours` |

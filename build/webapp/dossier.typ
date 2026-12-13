@@ -7,10 +7,10 @@
 // then `#import "dossier.typ": *`.
 
 #import "@preview/grayness:0.7.0": image-grayscale
+#import "@preview/marginalia:0.3.1" as marginalia
 #import "@preview/tiaoma:0.3.0"
 #import "@preview/outrageous:0.4.1"
 #import "@preview/showybox:2.0.4": showybox
-#import "@preview/marginalia:0.3.1" as marginalia
 #import "@preview/zero:0.7.0"
 #import "@preview/gribouille:0.6.0" as gg
 #import "@preview/mercator:0.1.2"
@@ -106,6 +106,9 @@
 
 /// Page geometry. The left/right values feed `marginalia.setup`, which owns
 /// the page margins so that margin notes and wide blocks line up.
+///
+/// `columns` is the body's column count. Above 1, `column-margin` replaces
+/// `inner`/`outer` on both sides and `gutter` separates the columns.
 #let default-page = (
   paper: "a4",
   book: false,
@@ -114,6 +117,9 @@
   top: 26mm,
   bottom: 22mm,
   clearance: 12pt,
+  columns: 1,
+  gutter: 7mm,
+  column-margin: 18mm,
 )
 
 // --- the IPES palette ------------------------------------------------------
@@ -343,6 +349,82 @@
 }
 
 // =======================================================================
+// from src/layout.typ
+// =======================================================================
+
+// ===========================================================================
+// layout.typ — single- or multi-column body, and the items that span it.
+//
+// The column flow is Typst's own: `report(columns: 2)` sets page-level columns
+// and `full-width` is a parent-scoped float. Those are the only primitives
+// that let running text *and* footnotes flow on around a spanning item, which
+// is why no layout package is involved.
+//
+// Components never ask "how many columns?" themselves. They call `full-width`,
+// which bleeds into the margin in a one-column report and spans the columns in
+// a multi-column one, so the same source compiles either way.
+// ===========================================================================
+
+
+/// `true` when the body is set in more than one column. Requires context.
+#let is-multi-column() = get-theme().page.columns > 1
+
+/// Give `body` the full width of the page.
+///
+/// In a one-column report this extends the block into the outer margin, in
+/// place. In a multi-column report it spans every column and floats to the top
+/// or bottom of the page, because text cannot flow past a spanning block in
+/// the middle of a page.
+///
+/// A spanning item has to sit directly in the report body: inside a `block`,
+/// `box` or grid cell there are no page columns left for it to span.
+///
+/// ```typ
+/// #full-width[#figure(table(..), caption: [..]) <tab:prices>]
+/// ```
+#let full-width(
+  /// Where the item goes in a multi-column report: `auto` (whichever end of
+  /// the page is nearer), `top` or `bottom`. Ignored in one column.
+  placement: auto,
+  /// Space between the item and the text. `auto` follows the theme.
+  clearance: auto,
+  /// The item.
+  body,
+) = context {
+  let t = get-theme()
+  if t.page.columns > 1 {
+    place(
+      placement,
+      scope: "parent",
+      float: true,
+      clearance: if clearance == auto { t.spacing.section } else { clearance },
+      // `place` hands its own alignment down; spanning items should read the
+      // same wherever they land.
+      align(start + top, block(width: 100%, body)),
+    )
+  } else {
+    marginalia.wideblock(body)
+  }
+}
+
+/// The page margins for the active column mode, as `marginalia.setup` options.
+/// One column keeps the wide note margins; several columns need that room for
+/// text, so the note column is dropped.
+#let _margins(t) = if t.page.columns > 1 {
+  let m = t.page.column-margin
+  (inner: (far: m, width: 0mm, sep: 0mm), outer: (far: m, width: 0mm, sep: 0mm))
+} else {
+  (inner: t.page.inner, outer: t.page.outer)
+}
+
+/// Set `body` in the theme's columns. Applied by `report`.
+#let _column-body(t, body) = if t.page.columns > 1 {
+  set columns(gutter: t.page.gutter)
+  set page(columns: t.page.columns)
+  body
+} else { body }
+
+// =======================================================================
 // from src/sections.typ
 // =======================================================================
 
@@ -461,6 +543,7 @@
 
   page(
     margin: 0pt,
+    columns: 1,
     header: none,
     footer: none,
     fill: t.colors.paper,
@@ -487,6 +570,7 @@
     let accent = _accent-for(calc.max(n, 1), t)
     page(
       margin: 0pt,
+      columns: 1,
       header: none,
       footer: none,
       {
@@ -500,7 +584,8 @@
     let t = get-theme()
     let accent = section-accent()
     block(above: t.spacing.section, below: t.spacing.block * 0.8)[
-      #set par(leading: 0.5em)
+      #set par(leading: 0.5em, justify: false)
+      #set text(hyphenate: false)
       #if it.numbering != none [
         #text(
           font: t.fonts.display,
@@ -518,11 +603,13 @@
   show heading.where(level: 3): it => context {
     let t = get-theme()
     block(above: t.spacing.section * 0.8, below: t.spacing.block * 0.55)[
+      #set par(justify: false)
       #set text(
         font: t.fonts.body,
         size: t.scale.h3,
         weight: 700,
         fill: section-accent(),
+        hyphenate: false,
       )
       #it.body
     ]
@@ -866,7 +953,7 @@
 
 /// Title bar shared by `box-note` and `case-study`.
 #let _bar(label, title, fg, t) = {
-  set par(leading: 0.5em)
+  set par(leading: 0.5em, justify: false)
   set text(fill: fg)
   text(font: t.fonts.display, size: t.scale.h3, tracking: 0.1em)[#upper(label)]
   if title != none {
@@ -974,7 +1061,7 @@
       stroke: (left: (thickness: 3pt, paint: c)),
       inset: (left: 1.1em, rest: 0pt),
       {
-        set par(leading: 0.5em)
+        set par(leading: 0.5em, justify: false)
         text(
           size: t.scale.fine,
           tracking: 0.2em,
@@ -1071,6 +1158,7 @@
         ],
         [
           #if it.caption != none [
+            #set par(justify: false)
             #text(font: t.fonts.body, size: t.scale.h3, weight: 700, fill: t.colors.ink)[
               #it.caption.body
             ]
@@ -1102,9 +1190,9 @@
 // ===========================================================================
 // quotes.typ — pull quotes, epigraphs and statistic callouts.
 //
-// These are the "picked-out" elements that break up long policy prose. All
-// three bleed into the outer margin by default via `marginalia.wideblock`,
-// which is what gives the page its magazine rhythm.
+// These are the "picked-out" elements that break up long policy prose. `wide`
+// gives one the full page width through `full-width`: a bleed into the margin
+// in a one-column report, a span across the grid in a multi-column one.
 // ===========================================================================
 
 
@@ -1120,8 +1208,9 @@
   attribution: none,
   /// Override the accent.
   accent: auto,
-  /// `true` extends the block into the outer margin.
-  wide: true,
+  /// `true` gives the block the full page width. `auto` does so in a
+  /// one-column report and keeps the quote in its column otherwise.
+  wide: auto,
   /// Set `false` to drop the leading rule.
   rule: true,
   /// The quotation.
@@ -1151,7 +1240,8 @@
     },
   )
 
-  if wide { marginalia.wideblock(inner) } else { inner }
+  let wide = if wide == auto { not is-multi-column() } else { wide }
+  if wide { full-width(inner) } else { inner }
 }
 
 /// An epigraph: a short quotation set above or beneath a heading.
@@ -1195,7 +1285,7 @@
   /// Size of the figure. `auto` is sized to work both on its own and inside a
   /// `stat-row`; pass `theme.scale.mega` for the full-page treatment.
   size: auto,
-  /// `true` extends the block into the outer margin.
+  /// `true` gives the block the full page width.
   wide: false,
 ) = context {
   let t = get-theme()
@@ -1237,18 +1327,28 @@
     },
   )
 
-  if wide { marginalia.wideblock(inner) } else { inner }
+  if wide { full-width(inner) } else { inner }
 }
 
 /// A row of statistics, sized evenly. Pass the results of `stat`.
-#let stat-row(..items) = context {
+#let stat-row(
+  /// `true` gives the row the full page width. `auto` does so only in a
+  /// multi-column report, where a single column is too narrow for a row.
+  wide: auto,
+  /// Where a spanning row goes: `auto`, `top` or `bottom`. See `full-width`.
+  placement: auto,
+  /// The results of `stat`.
+  ..items,
+) = context {
   let t = get-theme()
   let cells = items.pos()
-  block(width: 100%, above: t.spacing.section, below: t.spacing.section, grid(
+  let wide = if wide == auto { is-multi-column() } else { wide }
+  let row = block(width: 100%, above: t.spacing.section, below: t.spacing.section, grid(
     columns: cells.map(_ => 1fr),
     column-gutter: 1.4em,
     ..cells,
   ))
+  if wide { full-width(placement: placement, row) } else { row }
 }
 
 // =======================================================================
@@ -1280,7 +1380,8 @@
 /// A note in the outer margin, via `marginalia`.
 ///
 /// Useful for glosses that would break the flow of a footnote stream, and for
-/// annotating figures.
+/// annotating figures. A multi-column report has no note margin, so there the
+/// note is set as an `aside` at the foot of its column instead.
 #let margin-note(
   /// Set `false` to omit the marker in the text.
   marker: true,
@@ -1288,6 +1389,7 @@
   body,
 ) = context {
   let t = get-theme()
+  if is-multi-column() { return aside(body) }
   marginalia.note(
     counter: if marker { marginalia.notecounter } else { none },
     // marginalia's default marker style asks for Inter; use the report face.
@@ -1366,7 +1468,8 @@
 // does not is usually how much room it was given:
 //
 //   "column"  inside the text measure, like an ordinary figure
-//   "wide"    bleeds into the outer margin (via marginalia)
+//   "wide"    the full page width: bleeds into the outer margin, or spans the
+//             columns of a multi-column report (see `full-width`)
 //   "full"    a page of its own, portrait
 //   "spread"  a page of its own, landscape — for wide time series and maps
 //
@@ -1441,6 +1544,8 @@
   note: none,
   /// `"column"`, `"wide"`, `"full"` or `"spread"`.
   width: "column",
+  /// For `"wide"` in a multi-column report: `auto`, `top` or `bottom`.
+  placement: auto,
   /// Override the accent.
   accent: auto,
   /// Background fill for `"full"` and `"spread"` pages.
@@ -1475,12 +1580,13 @@
     if width == "column" {
       fig
     } else if width == "wide" {
-      marginalia.wideblock(fig)
+      full-width(placement: placement, fig)
     } else if width == "full" {
       // `figure` shrink-wraps; the explicit block is what makes the story take
       // the whole measure of its own page instead of collapsing to its caption.
       page(
         margin: margin,
+        columns: 1,
         header: none,
         footer: none,
         fill: bg,
@@ -1490,6 +1596,7 @@
       page(
         flipped: true,
         margin: margin,
+        columns: 1,
         header: none,
         footer: none,
         fill: bg,
@@ -1822,7 +1929,21 @@
 
 /// Running header: section title across the measure, folio on the outer edge.
 #let _running-header(t) = context {
-  marginalia.header(
+  if t.page.columns > 1 {
+    // No margin columns to hang the folio in: set it flush with the text edge.
+    let h = hydra(1, display: (_, it) => upper(it.body))
+    grid(
+      columns: (1fr, auto),
+      align: (left + bottom, right + bottom),
+      text(
+        size: t.scale.fine, fill: t.colors.muted, font: t.fonts.body,
+        tracking: 0.14em, weight: 600, hyphenate: false,
+      )[#h],
+      text(font: t.fonts.display, size: t.scale.h3, fill: t.colors.primary)[
+        #counter(page).display("1")
+      ],
+    )
+  } else { marginalia.header(
     text-style: (size: t.scale.fine, fill: t.colors.muted, font: t.fonts.body),
     // centre slot — spans the text measure, so a long section title has room
     align(left, {
@@ -1836,7 +1957,7 @@
       size: t.scale.h3,
       fill: t.colors.primary,
     )[#counter(page).display("1")]),
-  )
+  ) }
 
   if t.options.header-rule {
     v(-0.55em)
@@ -1873,6 +1994,10 @@
   logo: none,
   /// The theme. Build one with `make-theme(..)`.
   theme: ipes-theme,
+  /// Body columns. `1` is the classic measure with note margins; `2` is a
+  /// magazine grid where `full-width` items span the page. `auto` takes the
+  /// theme's `page.columns`.
+  columns: auto,
   /// Document language.
   lang: "en",
   /// Front-cover options, forwarded to `front-cover`. `none` skips the cover.
@@ -1894,6 +2019,7 @@
   body,
 ) = {
   let t = theme
+  if columns != auto { t.page.columns = columns }
 
   // --- 1. theme + metadata -------------------------------------------------
   theme-state.update(t)
@@ -1925,6 +2051,8 @@
     ),
     inset: (x: 0.6em, y: 0.5em),
   )
+  // Justifying a narrow cell only opens holes in it.
+  show table.cell: set par(justify: false)
   show table.cell.where(y: 0): set text(weight: 700, size: t.scale.fine)
 
   set figure(gap: 0.8em)
@@ -1959,8 +2087,7 @@
 
   // --- 4. margins ----------------------------------------------------------
   show: marginalia.setup.with(
-    inner: t.page.inner,
-    outer: t.page.outer,
+    .._margins(t),
     top: t.page.top,
     bottom: t.page.bottom,
     book: t.page.book,
@@ -1987,9 +2114,10 @@
     if type(contents) == dictionary { contents-page(..contents) } else { contents-page() }
   }
 
-  body
-
-  if appendix != none { appendix }
+  _column-body(t, {
+    body
+    if appendix != none { appendix }
+  })
 
   // --- 7. back matter ------------------------------------------------------
   if endnotes != none {
