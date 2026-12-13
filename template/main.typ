@@ -22,6 +22,10 @@
   // Swap this one call and the whole document re-skins.
   theme: make-theme(),
 
+  // 1 or 2 body columns. `make columns` builds this file with
+  // `--input columns=2`; in a real report just write `columns: 2`.
+  columns: int(sys.inputs.at("columns", default: "1")),
+
   cover: (image: read("assets/cover.png", encoding: none), treatment: "scrim"),
 
   credits: (

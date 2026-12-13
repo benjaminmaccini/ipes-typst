@@ -1,14 +1,14 @@
 // ===========================================================================
 // quotes.typ — pull quotes, epigraphs and statistic callouts.
 //
-// These are the "picked-out" elements that break up long policy prose. All
-// three bleed into the outer margin by default via `marginalia.wideblock`,
-// which is what gives the page its magazine rhythm.
+// These are the "picked-out" elements that break up long policy prose. `wide`
+// gives one the full page width through `full-width`: a bleed into the margin
+// in a one-column report, a span across the grid in a multi-column one.
 // ===========================================================================
 
-#import "@preview/marginalia:0.3.1" as marginalia
 #import "@preview/zero:0.7.0"
 #import "theme.typ": get-theme, section-accent
+#import "layout.typ": full-width, is-multi-column
 #import "marks.typ": source-note
 
 /// A pull quote: a sentence lifted from the body and set large.
@@ -23,8 +23,9 @@
   attribution: none,
   /// Override the accent.
   accent: auto,
-  /// `true` extends the block into the outer margin.
-  wide: true,
+  /// `true` gives the block the full page width. `auto` does so in a
+  /// one-column report and keeps the quote in its column otherwise.
+  wide: auto,
   /// Set `false` to drop the leading rule.
   rule: true,
   /// The quotation.
@@ -54,7 +55,8 @@
     },
   )
 
-  if wide { marginalia.wideblock(inner) } else { inner }
+  let wide = if wide == auto { not is-multi-column() } else { wide }
+  if wide { full-width(inner) } else { inner }
 }
 
 /// An epigraph: a short quotation set above or beneath a heading.
@@ -98,7 +100,7 @@
   /// Size of the figure. `auto` is sized to work both on its own and inside a
   /// `stat-row`; pass `theme.scale.mega` for the full-page treatment.
   size: auto,
-  /// `true` extends the block into the outer margin.
+  /// `true` gives the block the full page width.
   wide: false,
 ) = context {
   let t = get-theme()
@@ -140,16 +142,26 @@
     },
   )
 
-  if wide { marginalia.wideblock(inner) } else { inner }
+  if wide { full-width(inner) } else { inner }
 }
 
 /// A row of statistics, sized evenly. Pass the results of `stat`.
-#let stat-row(..items) = context {
+#let stat-row(
+  /// `true` gives the row the full page width. `auto` does so only in a
+  /// multi-column report, where a single column is too narrow for a row.
+  wide: auto,
+  /// Where a spanning row goes: `auto`, `top` or `bottom`. See `full-width`.
+  placement: auto,
+  /// The results of `stat`.
+  ..items,
+) = context {
   let t = get-theme()
   let cells = items.pos()
-  block(width: 100%, above: t.spacing.section, below: t.spacing.section, grid(
+  let wide = if wide == auto { is-multi-column() } else { wide }
+  let row = block(width: 100%, above: t.spacing.section, below: t.spacing.section, grid(
     columns: cells.map(_ => 1fr),
     column-gutter: 1.4em,
     ..cells,
   ))
+  if wide { full-width(placement: placement, row) } else { row }
 }

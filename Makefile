@@ -13,7 +13,7 @@ WEIGHTS := Regular Italic SemiBold SemiBoldItalic Bold BoldItalic ExtraBold Ligh
 
 COMPILE = $(TYPST) compile --root $(ROOT) --font-path $(FONTDIR)
 
-.PHONY: all fonts build watch fallback test docs bundle webapp link clean
+.PHONY: all fonts build columns watch fallback test docs bundle webapp link clean
 
 all: build
 
@@ -36,6 +36,12 @@ build:
 	@mkdir -p $(OUT)
 	$(COMPILE) template/main.typ $(OUT)/demo.pdf
 	@echo "-> $(OUT)/demo.pdf"
+
+## Compile the same demo with a two-column body.
+columns:
+	@mkdir -p $(OUT)
+	$(COMPILE) --input columns=2 template/main.typ $(OUT)/demo-columns.pdf
+	@echo "-> $(OUT)/demo-columns.pdf"
 
 ## Recompile the demo on every change.
 watch:

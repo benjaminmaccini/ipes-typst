@@ -58,6 +58,10 @@
   front- and back-matter slots.
 ])
 
+#chapter("../src/layout.typ", "layout", [
+  The column grid, and `full-width` for the items that span it.
+])
+
 #chapter("../src/sections.typ", "sections", [
   Section openers and heading presentation.
 ])

@@ -79,6 +79,9 @@
 
 /// Page geometry. The left/right values feed `marginalia.setup`, which owns
 /// the page margins so that margin notes and wide blocks line up.
+///
+/// `columns` is the body's column count. Above 1, `column-margin` replaces
+/// `inner`/`outer` on both sides and `gutter` separates the columns.
 #let default-page = (
   paper: "a4",
   book: false,
@@ -87,6 +90,9 @@
   top: 26mm,
   bottom: 22mm,
   clearance: 12pt,
+  columns: 1,
+  gutter: 7mm,
+  column-margin: 18mm,
 )
 
 // --- the IPES palette ------------------------------------------------------

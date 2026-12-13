@@ -23,6 +23,7 @@
 #import "covers.typ": back-cover, credits-page, front-cover
 #import "contents.typ": contents, index-of
 #import "sections.typ": section-opener
+#import "layout.typ": full-width, is-multi-column
 
 // --- blocks ----------------------------------------------------------------
 #import "callouts.typ": box-note, case-study, key-messages, recommendation

@@ -15,6 +15,7 @@
 
 #import "@preview/marginalia:0.3.1" as marginalia
 #import "theme.typ": get-theme
+#import "layout.typ": is-multi-column
 #import "marks.typ": hairline
 
 /// An explanatory footnote, numbered with lowercase roman numerals.
@@ -26,7 +27,8 @@
 /// A note in the outer margin, via `marginalia`.
 ///
 /// Useful for glosses that would break the flow of a footnote stream, and for
-/// annotating figures.
+/// annotating figures. A multi-column report has no note margin, so there the
+/// note is set as an `aside` at the foot of its column instead.
 #let margin-note(
   /// Set `false` to omit the marker in the text.
   marker: true,
@@ -34,6 +36,7 @@
   body,
 ) = context {
   let t = get-theme()
+  if is-multi-column() { return aside(body) }
   marginalia.note(
     counter: if marker { marginalia.notecounter } else { none },
     // marginalia's default marker style asks for Inter; use the report face.
